@@ -5,8 +5,8 @@ import oChildProcess from 'node:child_process';
 const sApplicationSourcePath = './src';
 const sApplicationResourceSourcePath = './resources';
 const sApplicationDistributionPath = './app';
-const sLibPath = './app';
-const sAppName = 'littlemachine';
+const sLibraryRootPath = './node_modules'
+const sAppId = 'littlemachine';
 
 const oMkDirOptions = {
     recursive: true,
@@ -16,114 +16,84 @@ const aFilesToExcludeFromApp = [
     '.DS_Store',
 ];
 
-// filters the content to copy
+const aLibraryFilesToCopy = [{
+    currentFilename: 'learnhypertext/js/index.mjs',
+    newFilename: 'learnhypertext.mjs'
+}, {
+    currentFilename: 'localdatamanager/lib/index.mjs',
+    newFilename: 'datacontroller.mjs'
+}, {
+    currentFilename: 'mathjs/lib/browser/math.js',
+    newFilename: 'math.js'
+}, {
+    currentFilename: 'mathjs/lib/browser/math.js.map',
+    newFilename: 'math.js.map'
+}];
+
+const aResourceFilesToRename = [{
+        filename: `${sAppId}-icon.png`,
+    }, {
+        filename: `${sAppId}-logo.png`,
+    }];
+
+const aResourceFilesToCopy = [{
+        filename: 'icon.png',
+    }, {
+        filename: 'logo.png',
+    }, {
+        filename: 'samplelist.json',
+}];
+
+// filters the content to copy from the source file directory
 const filterFiles = function (sSrcPath) {
     const sFileToCheck = sSrcPath.substring(sSrcPath.indexOf('src/') + 4);
     if (aFilesToExcludeFromApp.includes(sFileToCheck)) {
-        console.log(`checking file: ✗ not copying ${sFileToCheck}`);
+        console.log(`   [info] ✗ not copying \"${sFileToCheck}\"`);
         return false;
     }
-    console.log(`checking file: ✔︎     copying ${sFileToCheck}`);
+    console.log(`[success] ✔︎     copying \"${sFileToCheck}\"`);
     return true;
 };
 
-// copies all sources to application distribution path
 const oSrcToDistCopyOptions = {
     recursive: true,
     filter: filterFiles,
 };
 
-oFs.mkdir(sApplicationDistributionPath, oMkDirOptions)
-    .then((oResult) => {
-        console.log(`[success] mkdir ${sApplicationDistributionPath}`);
-
-        // copies src to app directory
-        oFs.cp(
-            sApplicationSourcePath,
-            sApplicationDistributionPath,
-            oSrcToDistCopyOptions,
-        )
-            .then((oResult) => {
-                console.log(`[success] copied dir ${sApplicationSourcePath}`);
-            })
-            .catch((oError) => {
-                console.log(`  [error] details: ${oError}`);
-            });
-    })
-    .catch((oError) => {
-        console.log(`  [error] details: ${oError}`);
-    });
-
-oFs.mkdir(sLibPath, oMkDirOptions)
-    .then((oResult) => {
-        console.log(`[success] mkdir ${sLibPath}`);
-
-        oFs.copyFile(
-            './node_modules/learnhypertext/js/index.mjs',
-            `${sLibPath}/learnhypertext.mjs`,
-        )
-            .then((oResult) => {
-                console.log(
-                    `[success] copied file ${sLibPath}/learnhypertext.mjs`,
-                );
-            })
-            .catch((oError) => {
-                console.log(`  [error] details: ${oError}`);
-            });
-
-        oFs.copyFile(
-            './node_modules/localdatamanager/lib/index.mjs',
-            `${sLibPath}/datacontroller.mjs`,
-        )
-            .then((oResult) => {
-                console.log(
-                    `[success] copied file ${sLibPath}/index.mjs`,
-                );
-            })
-            .catch((oError) => {
-                console.log(`  [error] details: ${oError}`);
-            });
-
-        // copies MathJS lib as browser (one file)
-        oFs.copyFile(
-            './node_modules/mathjs/lib/browser/math.js',
-            `${sLibPath}/math.js`,
-        )
-            .then((oResult) => {
-                console.log(`[success] copied file ${sLibPath}/math.js`);
-            })
-            .catch((oError) => {
-                console.log(`  [error] details: ${oError}`);
-            });
-
-        oFs.copyFile(
-            './node_modules/mathjs/lib/browser/math.js.map',
-            `${sLibPath}/math.js.map`,
-        )
-            .then((oResult) => {
-                console.log(`[success] copied file ${sLibPath}/math.js.map`);
-            })
-            .catch((oError) => {
-                console.log(`  [error] details: ${oError}`);
-            });
-    })
-    .catch((oError) => {
-        console.log(`  [error] details: ${oError}`);
-    });
-
-async function renameImage(oFileToRename) {
-        const sCurrentFilename = `${sApplicationResourceSourcePath}/${oFileToRename.filename}`;
-        const sNewFilename = `${sApplicationResourceSourcePath}/${oFileToRename.filename.replace(`${sAppName}-`, '')}`;
-
-        const oStat = await oFs.stat(sCurrentFilename);
-        if (!oStat.isFile) {
-            throw new Error(`${sCurrentFilename} is not a file`);
-        }
-        await oFs.rename(sCurrentFilename, sNewFilename);
-        console.log(`[success] renamed file named ${sCurrentFilename} to ${sNewFilename}`);
+async function ensureDistributionDirectoryExists() {
+    await oFs.mkdir(sApplicationDistributionPath, oMkDirOptions);
 }
 
-async function copyImage(oFileToCopy) {
+async function copySourceFiles() {
+    await oFs.cp(
+        sApplicationSourcePath,
+        sApplicationDistributionPath,
+        oSrcToDistCopyOptions,
+    )
+    console.log(`[success] ✔︎     copied files from \"${sApplicationSourcePath}\" to \"${sApplicationDistributionPath}\"`);
+}
+
+async function renameFile(oFileToRename) {
+    let sCurrentFilename, sNewFilename;
+    if (oFileToRename.filename) {
+        sCurrentFilename = `${sApplicationResourceSourcePath}/${oFileToRename.filename}`;
+        sNewFilename = `${sApplicationResourceSourcePath}/${oFileToRename.filename.replace(`${sAppId}-`, '')}`;
+    } else if (oFileToRename.currentFilename && oFileToRename.newFilename) {
+        sCurrentFilename = `${sApplicationResourceSourcePath}/${oFileToRename.currentFilename}`;
+        sNewFilename = `${sApplicationResourceSourcePath}/${oFileToRename.newFilename}`;
+    } else {
+        return;
+    }
+
+    const oStat = await oFs.stat(sCurrentFilename);
+    if (!oStat.isFile) {
+        throw new Error(`  [error] ✗     \"${sCurrentFilename}\" is not a file`);
+    }
+    await oFs.rename(sCurrentFilename, sNewFilename);
+    console.log(`[success] ✔︎     renamed file named \"${sCurrentFilename}\" to \"${sNewFilename}\"`);
+}
+
+async function copyFile(oFileToCopy, sSourcePath) {
     let sCurrentFilename, sNewFilename;
     if (oFileToCopy.filename) {
         sCurrentFilename = oFileToCopy.filename;
@@ -134,38 +104,36 @@ async function copyImage(oFileToCopy) {
     } else {
         return;
     }
-    await oFs.cp(`${sApplicationResourceSourcePath}/${sCurrentFilename}`, `${sApplicationDistributionPath}/${sNewFilename}`);
-    console.log(`[success] copied ${sApplicationResourceSourcePath}/${sCurrentFilename} to ${sApplicationDistributionPath}/${sNewFilename}`);
+    await oFs.cp(`${sSourcePath}/${sCurrentFilename}`, `${sApplicationDistributionPath}/${sNewFilename}`);
+    console.log(`[success] ✔︎     copied \"${sSourcePath}/${sCurrentFilename}\" to \"${sApplicationDistributionPath}/${sNewFilename}\"`);
 }
 
-const renameImages = (aFilesToRename) => Promise.all(aFilesToRename.map(renameImage));
-const copyImages = (aFilesToCopy) => Promise.all(aFilesToCopy.map(copyImage));
+async function copyFileFromLibraries(oFileToCopy) {
+    await copyFile(oFileToCopy, sLibraryRootPath);
+}
 
-const aResourceFilesToRename = [{
-        filename: 'littlemachine-icon.png',
-    }, {
-        filename: 'littlemachine-logo.png',
-    }];
+async function copyFileFromResources(oFileToCopy) {
+    await copyFile(oFileToCopy, sApplicationResourceSourcePath);
+}
 
-const aFilesToCopy = [{
-        filename: 'icon.png',
-    }, {
-        filename: 'logo.png',
-    }, {
-        filename: 'samplelist.json',
-}];
+const copyLibraryFiles = (aFilesToCopy) => Promise.all(aFilesToCopy.map(copyFileFromLibraries));
+const renameImages = (aFilesToRename) => Promise.all(aFilesToRename.map(renameFile));
+const copyImages = (aFilesToCopy) => Promise.all(aFilesToCopy.map(copyFileFromResources));
 
-const buildImages = oPromisify(oChildProcess.execFile);
+const executeScript = oPromisify(oChildProcess.execFile);
+
 try {
-    const oBuildResult = await buildImages('scripts/build-images.sh');
-    console.log(`[success] built images finished with result ${oBuildResult.stdout}`);
+    await ensureDistributionDirectoryExists();
+    await copySourceFiles();
+    await copyLibraryFiles(aLibraryFilesToCopy);
 
-    const oRenameResult = await renameImages(aResourceFilesToRename);
-    console.log(`[success] renamed images finished with result ${oRenameResult.stdout}`);
+    const oBuildImageResult = await executeScript('scripts/build-images.sh');
+    console.log(`[success] ✔︎     build images finished with result ${oBuildImageResult.stdout}`);
 
-    const oCopyResult = await copyImages(aFilesToCopy);
-    console.log(`[success] copies images finished with result ${oCopyResult.stdout}`);
+    await renameImages(aResourceFilesToRename);
+
+    await copyImages(aResourceFilesToCopy);
 } catch (oError) {
-    console.log(`  [error] error while building images; ${oError}`);
+    console.log(`  [error] ✗     error while building: \"${oError}\"`);
     process.exitCode = 1;
 }
