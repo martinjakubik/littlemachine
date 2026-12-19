@@ -8,6 +8,10 @@ body {
     font-size: 24px;
 }
 
+button#navigateHome {
+    width: 9em;
+}
+
 button {
     background-color: var(--bg-0-color);
     font-family: var(--font-0-family);
@@ -215,6 +219,13 @@ ul {
 @media only screen and (min-device-width: 320px) and (max-device-width: 568px) {
     body {
         font-size: 54px;
+    }
+
+    button#navigateHome {
+        height: 2em;
+        width: 100%;
+        font-size: 1em;
+        color: var(--bg-0-inverted-color);
     }
 
     button {
