@@ -7,15 +7,6 @@ public
 
 app
 
-src/learnhypertext.mjs
-src/math.js
-src/math.js.map
-src/resources
-src/lib/*
-src/mathjs
-
-js/lib
-
 lib
 
 resources/boxes.txt
@@ -26,6 +17,7 @@ resources/*.debug.mat
 resources/*.debug.*littlemachine
 resources/*.debug-*littlemachine
 
+resources/*.png
 resources/png4
 resources/png9/*
 resources/png16/*
@@ -34,7 +26,3 @@ octave/labellist*.csv
 octave/samplelist*.csv
 
 dev/server.js
-
-html/resources/*.json
-
-package.sh
