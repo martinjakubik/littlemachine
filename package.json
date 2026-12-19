@@ -11,9 +11,5 @@
         "build": "node build.js",
         "clean": "node clean.js",
         "start": "node dev/server.js"
-    },
-    "devDependencies": {
-        "eslint": "^8.47.0",
-        "impress.js": "^1.1.0"
     }
 }
